@@ -1,7 +1,6 @@
 import re
 
 import pytest
-
 from xdsl.ir import Dialect
 from xdsl.universe import Universe
 
