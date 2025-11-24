@@ -3,6 +3,9 @@
 #include "dialects/vector.hpp"
 #include "xte/config.hpp"
 
+// Instantiate static checks template functions in struct CompileTimeChecks
+// to ensure they're compiled
+
 // Static assertions for compile-time checks
 template <typename T, size_t... Dims>
 void VectorStaticChecks() {
@@ -144,13 +147,66 @@ void VectorFillStaticChecks() {
   static_assert(vec3d.back() == 8, "3D back should be 8");
 }
 
+void Vector1DBroadcastStaticChecks() {
+  {
+    constexpr auto vec = vector::broadcast<int, 4>(4);
+    static_assert(vec[0] == 4);
+    static_assert(vec[1] == 4);
+    static_assert(vec[2] == 4);
+    static_assert(vec[3] == 4);
+  }
+  {
+    constexpr auto vec = vector::broadcast<Vector<int, 4>>(4);
+    static_assert(vec[0] == 4);
+    static_assert(vec[1] == 4);
+    static_assert(vec[2] == 4);
+    static_assert(vec[3] == 4);
+  }
+}
+
+void Vector2DBroadcastStaticChecks() {
+  {
+    constexpr auto vec = vector::broadcast<int, 2, 2>(4);
+    static_assert(vec(0, 0) == 4);
+    static_assert(vec(0, 1) == 4);
+    static_assert(vec(1, 0) == 4);
+    static_assert(vec(1, 1) == 4);
+  }
+  {
+    constexpr auto vec = vector::broadcast<Vector<int, 2, 2>>(4);
+    static_assert(vec(0, 0) == 4);
+    static_assert(vec(0, 1) == 4);
+    static_assert(vec(1, 0) == 4);
+    static_assert(vec(1, 1) == 4);
+  }
+}
+
+void InsertElementStaticChecks() {
+  {
+    constexpr Vector<int, 2> vec1{ 4, 8 };
+    constexpr auto vec2 = vec1.insertelement(3, 0);
+    static_assert(vec2[0] == 3);
+    static_assert(vec2[1] == 8);
+  }
+}
+
+void InsertElement2DStaticChecks() {
+  {
+    constexpr Vector<int, 2, 2> vec1{ 4, 8, 12, 16 };
+    constexpr auto vec2 = vec1.insertelement(3, 0, 0);
+    constexpr auto vec3 = vec2.insertelement(4, 0, 1);
+    constexpr auto vec4 = vec3.insertelement(5, 1, 0);
+    static_assert(vec4(0, 0) == 3);
+    static_assert(vec4(0, 1) == 4);
+    static_assert(vec4(1, 0) == 5);
+    static_assert(vec4(1, 1) == 16);
+  }
+}
+
 // Instantiate static checks to ensure they're compiled
 static void CompileTimeChecks() {
   VectorStaticChecks<int, 2, 3, 4>();
   VectorStaticChecks<int, 5>();
-  Vector1DIndexingStaticChecks();
-  VectorMultiDIndexingStaticChecks();
-  VectorBraceInitStaticChecks();
 }
 
 class VectorTest : public ::testing::Test {

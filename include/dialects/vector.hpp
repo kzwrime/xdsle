@@ -3,7 +3,8 @@
 #include "xte/container/array.hpp"
 
 template <typename T, size_t... Dims>
-struct Vector {
+class Vector {
+public:
   using element_type = T;
   using reference = element_type &;
   using const_reference = const element_type &;
@@ -164,8 +165,8 @@ struct Vector {
   // -----------------------------------------------
 
   template <class... Coords>
-  XTE_HOST_DEVICE constexpr auto insertelement(const T &value, Coords... coords) {
-    auto result = *this;
+  XTE_HOST_DEVICE constexpr auto insertelement(const T value, Coords... coords) const {
+    Vector<T, Dims...> result = *this;
     result(coords...) = value;
     return result;
   }
@@ -173,7 +174,8 @@ struct Vector {
 
 // Specialization for 1D vectors to make them more intuitive
 template <typename T, size_t Dim>
-struct Vector<T, Dim> {
+class Vector<T, Dim> {
+public:
   using element_type = T;
   using reference = element_type &;
   using const_reference = const element_type &;
@@ -306,8 +308,8 @@ struct Vector<T, Dim> {
   // -----------------------------------------------
 
   template <class Coord>
-  XTE_HOST_DEVICE constexpr auto insertelement(const T &value, Coord coord) {
-    auto result = *this;
+  XTE_HOST_DEVICE constexpr auto insertelement(const T value, Coord coord) const {
+    Vector<T, Dim> result = *this;
     result[coord] = value;
     return result;
   }
@@ -324,11 +326,36 @@ operator+(Vector<T, Dims...> const &lhs, Vector<T, Dims...> const &rhs) {
   return result;
 }
 
+template <typename T>
+struct is_vector {
+  template <typename U, size_t Dims>
+  static constexpr std::true_type test(Vector<U, Dims> *);
+
+  template <typename U, size_t... Dims>
+  static constexpr std::true_type test(Vector<U, Dims...> *);
+
+  static constexpr std::false_type test(...);
+
+  static constexpr bool value = decltype(test(std::declval<T *>()))::value;
+};
+
+template <typename T>
+inline constexpr bool is_vector_v = is_vector<T>::value;
+
 namespace vector {
-template <typename T, size_t Dim>
-XTE_HOST_DEVICE constexpr auto broadcast(const T &value) {
-  Vector<T, Dim> result;
+
+template <class T, size_t... Dims>
+XTE_HOST_DEVICE constexpr auto broadcast(T value) {
+  Vector<T, Dims...> result{};
   result.fill(value);
   return result;
 }
+
+template <class VectorType, __XTE_REQUIRES(is_vector<VectorType>::value)>
+XTE_HOST_DEVICE constexpr auto broadcast(const typename VectorType::element_type value) {
+  VectorType result{};
+  result.fill(value);
+  return result;
+}
+
 } // namespace vector
